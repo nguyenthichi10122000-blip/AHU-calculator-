@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AHU Calculator</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: #f5f7fb;
+      color: #1f2937;
+    }
+    .wrap { max-width: 1280px; margin: 0 auto; padding: 24px; }
+    .topbar { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 24px; }
+    h1 { margin: 0 0 8px; font-size: 32px; }
+    .subtitle { margin: 0; color: #6b7280; line-height: 1.6; }
+    .badge { display: inline-block; padding: 6px 12px; border-radius: 999px; font-size: 12px; border: 1px solid #d1d5db; background: white; margin-right: 8px; margin-bottom: 8px; }
+    .btn { border: 1px solid #cbd5e1; background: white; color: #111827; border-radius: 14px; padding: 10px 16px; cursor: pointer; font-size: 14px; }
+    .btn:hover { background: #f8fafc; }
+    .grid { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 24px; }
+    .card { background: white; border: 1px solid #e5e7eb; border-radius: 24px; padding: 20px; }
+    .section-title { font-size: 22px; margin-bottom: 6px; }
+    .desc { color: #6b7280; font-size: 14px; margin-bottom: 16px; }
+    .subgrid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+    .subcard { border: 1px dashed #cbd5e1; border-radius: 18px; padding: 16px; }
+    .field { margin-bottom: 14px; }
+    .field label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+    .input-wrap { position: relative; }
+    input { width: 100%; border: 1px solid #d1d5db; border-radius: 12px; padding: 11px 56px 11px 12px; }
+    .unit { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-size: 12px; color: #6b7280; }
+    .result-row { display: flex; justify-content: space-between; border: 1px solid #e5e7eb; border-radius: 16px; padding: 14px; }
+    .num { font-size: 20px; font-weight: bold; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div>
+      <span class="badge">AHU Tool</span>
+      <h1>AHU Calculator</h1>
+      <p class="subtitle">Input room, outdoor, load and airflow data to calculate AHU quickly.</p>
+    </div>
+    <button class="btn" onclick="resetDefaults()">Reset</button>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2 class="section-title">Input</h2>
+      <div class="subgrid">
+
+        <div class="subcard">
+          <h3>Room</h3>
+          <div class="field"><label>Room Temp</label><div class="input-wrap"><input id="roomTemp" type="number" value="25" oninput="calculate()"><span class="unit">C</span></div></div>
+          <div class="field"><label>Room RH</label><div class="input-wrap"><input id="roomRH" type="number" value="50" oninput="calculate()"><span class="unit">%</span></div></div>
+        </div>
+
+        <div class="subcard">
+          <h3>Outdoor</h3>
+          <div class="field"><label>Outdoor Temp</label><div class="input-wrap"><input id="outdoorTemp" type="number" value="35" oninput="calculate()"><span class="unit">C</span></div></div>
+          <div class="field"><label>Outdoor RH</label><div class="input-wrap"><input id="outdoorRH" type="number" value="60" oninput="calculate()"><span class="unit">%</span></div></div>
+          <div class="field"><label>Supply Temp</label><div class="input-wrap"><input id="supplyTemp" type="number" value="14" oninput="calculate()"><span class="unit">C</span></div></div>
+        </div>
+
+        <div class="subcard">
+          <h3>Load</h3>
+          <div class="field"><label>Sensible</label><div class="input-wrap"><input id="roomSensible" type="number" value="25" oninput="calculate()"><span class="unit">kW</span></div></div>
+          <div class="field"><label>Latent</label><div class="input-wrap"><input id="roomLatent" type="number" value="8" oninput="calculate()"><span class="unit">kW</span></div></div>
+        </div>
+
+        <div class="subcard">
+          <h3>Airflow</h3>
+          <div class="field"><label>People</label><div class="input-wrap"><input id="people" type="number" value="20" oninput="calculate()"></div></div>
+          <div class="field"><label>OA/person</label><div class="input-wrap"><input id="oaPerPerson" type="number" value="25" oninput="calculate()"><span class="unit">m3/h</span></div></div>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="section-title">Result</h2>
+      <div class="result-row"><span>SA</span><span id="saFlow" class="num">-</span></div>
+      <div class="result-row"><span>OA</span><span id="oaFlow" class="num">-</span></div>
+      <div class="result-row"><span>RA</span><span id="raFlow" class="num">-</span></div>
+      <div class="result-row"><span>Coil Load</span><span id="coil" class="num">-</span></div>
+    </div>
+  </div>
+</div>
+
+<script>
+function toNumber(v){return parseFloat(v)||0}
+function calculate(){
+  let tr=toNumber(roomTemp.value);
+  let ts=toNumber(supplyTemp.value);
+  let qs=toNumber(roomSensible.value);
+  let ppl=toNumber(people.value);
+  let oa=ppl*toNumber(oaPerPerson.value);
+  let dT=tr-ts;
+  let sa=dT>0?(qs*3000)/dT:0;
+  sa=Math.max(sa,oa);
+  let ra=sa-oa;
+  let coil=sa/3600*1.2*(tr-ts);
+  saFlow.innerText=Math.round(sa);
+  oaFlow.innerText=Math.round(oa);
+  raFlow.innerText=Math.round(ra);
+  coil.innerText=coil.toFixed(2);
+}
+function resetDefaults(){location.reload()}
+calculate();
+</script>
+</body>
+</html>
